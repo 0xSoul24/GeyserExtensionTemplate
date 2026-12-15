@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  # Use pull_request (never pull_request_target): fork PRs run with a
+  # read-only token and no access to secrets.
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-wrapper:
+    name: Validate Gradle wrapper
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Fails if any gradle-wrapper.jar in the repo doesn't match a checksum
+      # published by Gradle. Runs before anything executes ./gradlew.
+      - uses: gradle/actions/wrapper-validation@v6.5.0
+
+  build:
+    name: Build
+    needs: validate-wrapper
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # setup-gradle also validates the wrapper itself (validate-wrappers
+      # defaults to true); the separate job above makes it an explicit gate.
+      - uses: gradle/actions/setup-gradle@v6.5.0
+      - run: ./gradlew build
